@@ -1,0 +1,48 @@
+const API_KEY = "сюды ключ";
+const SITE = "http://5.42.211.111/";
+
+async function solveCaptcha(imagePath) {
+    try {
+        const base64Image = await imageToBase64(imagePath);
+
+        const postResponse = await fetch(`${SITE}in.php`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({
+                key: API_KEY,
+                method: "base64",
+                body: base64Image
+            })
+        });
+
+        const postText = await postResponse.text();
+        console.log("Ответ POST:", postText);
+
+        if (!postText.includes("OK|")) {
+            console.error("Не удалось получить ID капчи");
+            return;
+        }
+
+        const captchaId = postText.split("|")[1];
+
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        const getResponse = await fetch(`${SITE}res.php?key=${API_KEY}&action=get&id=${captchaId}`);
+        const responseText = await getResponse.text();
+        console.log("Ответ GET:", responseText);
+
+    } catch (error) {
+        console.error("пипец не работает", error);
+    }
+}
+
+async function imageToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
